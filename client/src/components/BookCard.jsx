@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { useReadingList } from '../context/useReadingList.js';
 
 const ACCENT_PALETTE = [
   'bg-amber-700',
@@ -10,6 +11,8 @@ const ACCENT_PALETTE = [
 ];
 
 function BookCard({ book }) {
+  const { readingList, addBook, removeBook } = useReadingList();
+  const isSaved = readingList.some((savedBook) => String(savedBook.id) === String(book.id));
   const accentClass = ACCENT_PALETTE[(book.genreId ?? book.id ?? 0) % ACCENT_PALETTE.length];
   const reviews = Array.isArray(book.reviews) ? book.reviews : [];
   const averageRating =
@@ -18,13 +21,13 @@ function BookCard({ book }) {
       : null;
 
   return (
-    <Link
-      to={`/books/${book.id}`}
-      className="group flex flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-300 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-amber-700/40"
-    >
+    <article className="group flex flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-300 hover:shadow-md">
       <div className={`h-2 w-full ${accentClass}`} />
 
-      <div className="flex flex-1 flex-col p-5">
+      <Link
+        to={`/books/${book.id}`}
+        className="flex flex-1 flex-col p-5 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-amber-700/40"
+      >
         <div className="flex items-center justify-between gap-2">
           <span className="inline-flex items-center rounded-full bg-stone-100 px-2.5 py-0.5 text-xs font-medium text-stone-700">
             {book.genre?.name ?? 'General'}
@@ -67,8 +70,16 @@ function BookCard({ book }) {
             </span>
           )}
         </div>
-      </div>
-    </Link>
+      </Link>
+      <button
+        type="button"
+        onClick={() => (isSaved ? removeBook(book.id) : addBook(book))}
+        aria-pressed={isSaved}
+        className="border-t border-stone-100 px-5 py-3 text-left text-sm font-medium text-amber-800 transition-colors hover:bg-amber-50"
+      >
+        {isSaved ? 'Remove from reading list' : 'Add to reading list'}
+      </button>
+    </article>
   );
 }
 

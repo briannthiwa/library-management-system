@@ -17,6 +17,8 @@ A full-stack Library Management System featuring a **NestJS + Prisma + PostgreSQ
 * **Patron Catalog:** Responsive book catalog built with React 19, React Router, Axios, and Tailwind CSS v4.
 * **Live Search, Filter & Sort:** Search by title or author, filter by genre pills, and sort results by recently added, title (A–Z / Z–A), or author (A–Z / Z–A).
 * **Book Details:** Dedicated book detail view (`/books/:id`) showing ISBN, publication year, genre, live copy availability, and patron reviews.
+* **Reading List:** Save books to a reducer-backed list persisted in browser localStorage.
+* **Authentication & Space Booking:** Register and log in through the API; authenticated users can fill out the protected space booking request form.
 
 ---
 
@@ -49,8 +51,9 @@ library-management-system/
 │   └── README.md               # Database & schema design notes
 ├── client/                     # React + Vite patron catalog web app
 │   └── src/
-│       ├── components/         # SearchBar, BookGrid, BookCard
-│       └── pages/              # HomePage, BookDetail
+│       ├── components/         # Navigation, protected routes, and catalog components
+│       ├── context/            # Persisted reading list state
+│       └── pages/              # Catalog, auth, reading list, and space booking pages
 └── docs/
     └── postman_collection.json # Postman collection for all API endpoints
 ```
