@@ -9,8 +9,8 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
   directUrl = env("DIRECT_URL")
 }
 
@@ -19,14 +19,29 @@ enum Role {
   LIBRARIAN
 }
 
+enum BorrowStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  RETURNED
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+}
+
 model User {
-  id        Int      @id @default(autoincrement())
-  email     String   @unique
-  name      String
-  password  String
-  role      Role     @default(PATRON)
-  createdAt DateTime @default(now())
-  reviews   Review[]
+  id             Int             @id @default(autoincrement())
+  email          String          @unique
+  name           String
+  password       String
+  role           Role            @default(PATRON)
+  createdAt      DateTime        @default(now())
+  reviews        Review[]
+  borrowRequests BorrowRequest[]
+  bookings       Booking[]
 }
 
 model Genre {
@@ -36,18 +51,59 @@ model Genre {
 }
 
 model Book {
-  id            Int      @id @default(autoincrement())
-  title         String
-  author        String
-  isbn          String?  @unique
-  publishedYear Int?
-  copies        Int      @default(1)
-  genreId       Int
-  genre         Genre    @relation(fields: [genreId], references: [id])
-  reviews       Review[]
-  createdAt     DateTime @default(now())
+  id             Int             @id @default(autoincrement())
+  title          String
+  author         String
+  isbn           String?         @unique
+  publishedYear  Int?
+  copies         Int             @default(1)
+  genreId        Int
+  genre          Genre           @relation(fields: [genreId], references: [id])
+  reviews        Review[]
+  borrowRequests BorrowRequest[]
+  createdAt      DateTime        @default(now())
 
   @@index([genreId])
+}
+
+model BorrowRequest {
+  id          Int          @id @default(autoincrement())
+  userId      Int
+  bookId      Int
+  status      BorrowStatus @default(PENDING)
+  requestDate DateTime     @default(now())
+  dueDate     DateTime
+  returnDate  DateTime?
+  fineAmount  Float        @default(0)
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  book        Book         @relation(fields: [bookId], references: [id], onDelete: Restrict)
+
+  @@index([userId, status])
+  @@index([bookId, status])
+}
+
+model Space {
+  id        Int       @id @default(autoincrement())
+  name      String    @unique
+  capacity  Int       @default(1)
+  isActive  Boolean   @default(true)
+  bookings  Booking[]
+  createdAt DateTime  @default(now())
+}
+
+model Booking {
+  id        Int           @id @default(autoincrement())
+  userId    Int
+  spaceId   Int
+  startTime DateTime
+  endTime   DateTime
+  status    BookingStatus @default(PENDING)
+  createdAt DateTime      @default(now())
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  space     Space         @relation(fields: [spaceId], references: [id], onDelete: Restrict)
+
+  @@index([spaceId, startTime, endTime])
+  @@index([userId, status])
 }
 
 // Stretch task

@@ -32,7 +32,10 @@ const catalog: Record<string, { title: string; author: string; year: number }[]>
 
 async function main() {
   // Clear in dependency order so the seed can be re-run safely
+  await prisma.booking.deleteMany();
+  await prisma.borrowRequest.deleteMany();
   await prisma.review.deleteMany();
+  await prisma.space.deleteMany();
   await prisma.book.deleteMany();
   await prisma.genre.deleteMany();
   await prisma.user.deleteMany();
@@ -81,10 +84,19 @@ async function main() {
     });
   }
 
+  await prisma.space.createMany({
+    data: [
+      { name: 'Quiet Study Room', capacity: 1 },
+      { name: 'Group Study Room', capacity: 6 },
+      { name: 'Computer Workstation', capacity: 1 },
+    ],
+  });
+
   const genres = await prisma.genre.count();
   const books = await prisma.book.count();
   const users = await prisma.user.count();
-  console.log(`Seeded ${genres} genres, ${books} books, and ${users} users`);
+  const spaces = await prisma.space.count();
+  console.log(`Seeded ${genres} genres, ${books} books, ${users} users, and ${spaces} spaces`);
 }
 
 main()

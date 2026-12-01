@@ -9,6 +9,7 @@ A full-stack Library Management System featuring a **NestJS + Prisma + PostgreSQ
 ### Backend (`api/`)
 * **Authentication & RBAC:** JWT-based authentication (`POST /auth/register`, `POST /auth/login`) with `bcrypt` password hashing and role-based access control (`PATRON` and `LIBRARIAN`).
 * **Catalog & Genre Management:** Full CRUD endpoints for books and genres, with librarian-only write protection and public read access.
+* **Borrowing & Booking:** Authenticated patrons can request books and reserve seeded library spaces; librarians can review borrowing requests, apply return fines, and view bookings.
 * **Search, Filtering & Pagination:** `GET /books` supports case-insensitive search across title and author, filtering by `genreId`, and pagination (`page`, `limit`).
 * **Database & Seeding:** PostgreSQL schema managed via Prisma ORM (`User`, `Genre`, `Book`, `Review`), including migrations and a seed script with demo accounts and sample catalog data.
 * **Validation & Rate Limiting:** Global `ValidationPipe` (`whitelist: true`, `transform: true`) and `@nestjs/throttler` protection (20 requests/minute globally; 5 requests/minute on `POST /auth/login`).
@@ -151,6 +152,16 @@ Base URL: `http://localhost:3000`
 | `POST` | `/auth/register` | Public | Register a new account (`PATRON` by default) and receive a JWT |
 | `POST` | `/auth/login` | Public (5 req/min) | Authenticate and receive a JWT `access_token` |
 | `GET` | `/users/profile` | Authenticated | Return the currently authenticated user's profile |
+
+### Borrow Requests & Space Bookings
+| Method | Endpoint | Access | Description |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/borrow-requests` | Authenticated | Request one book with `{ "bookId": 1 }` or multiple with `{ "bookIds": [1, 2] }`; each request receives a 14-day due date |
+| `GET` | `/borrow-requests` | `LIBRARIAN` | List requests with patron and book details |
+| `PATCH` | `/borrow-requests/:id` | `LIBRARIAN` | Update status; set `RETURNED` to record `returnDate` (optional ISO date) and calculate a $1/day late fine |
+| `GET` | `/spaces` | Public | List active spaces available for booking |
+| `POST` | `/bookings` | Authenticated | Book a space with `{ "spaceId": 1, "startTime": "<ISO date-time>", "endTime": "<ISO date-time>" }`; overlapping bookings are rejected |
+| `GET` | `/bookings` | `LIBRARIAN` | View bookings with patron and space details |
 
 ### Genres
 | Method | Endpoint | Access | Description |
