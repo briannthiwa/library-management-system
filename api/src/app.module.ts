@@ -1,7 +1,6 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
-import { createObserveModule } from '@nestjs/observe';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { PrismaModule } from './prisma/prisma.module.js';
@@ -12,8 +11,6 @@ import { UsersModule } from './users/users.module.js';
 import { BorrowRequestsModule } from './borrow-requests/borrow-requests.module.js';
 import { BookingsModule } from './bookings/bookings.module.js';
 
-export const { ObserveModule, ObserveInstrument } = createObserveModule();
-
 @Module({
   imports: [
     ThrottlerModule.forRoot([
@@ -22,11 +19,6 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
         limit: 20,
       },
     ]),
-    ObserveModule.forRoot({
-      appKey: 'YOUR_APP_KEY',
-      appSecret: 'YOUR_APP_SECRET',
-      serviceId: 'api',
-    }),
     PrismaModule,
     AuthModule,
     GenresModule,

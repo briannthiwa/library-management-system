@@ -4,15 +4,20 @@ A full-stack Library Management System featuring a **NestJS + Prisma + PostgreSQ
 
 ---
 
+## Purpose and SDG Alignment
+
+This individual capstone supports **UN Sustainable Development Goal 4: Quality Education** by making a public library catalog, reading resources, and study-space reservations easier to discover and access.
+
 ## Features
 
 ### Backend (`api/`)
 * **Authentication & RBAC:** JWT-based authentication (`POST /auth/register`, `POST /auth/login`) with `bcrypt` password hashing and role-based access control (`PATRON` and `LIBRARIAN`).
 * **Catalog & Genre Management:** Full CRUD endpoints for books and genres, with librarian-only write protection and public read access.
-* **Borrowing & Booking:** Authenticated patrons can request books and reserve seeded library spaces; librarians can review borrowing requests, apply return fines, and view bookings.
+* **Borrowing & Booking:** Authenticated patrons can request books and reserve active library spaces; librarians can review borrowing requests, apply return fines, and view bookings.
 * **Search, Filtering & Pagination:** `GET /books` supports case-insensitive search across title and author, filtering by `genreId`, and pagination (`page`, `limit`).
 * **Database & Seeding:** PostgreSQL schema managed via Prisma ORM (`User`, `Genre`, `Book`, `Review`), including migrations and a seed script with demo accounts and sample catalog data.
 * **Validation & Rate Limiting:** Global `ValidationPipe` (`whitelist: true`, `transform: true`) and `@nestjs/throttler` protection (20 requests/minute globally; 5 requests/minute on `POST /auth/login`).
+* **Advanced Feature — Conflict-Safe Space Reservations:** The API checks for overlapping bookings inside a serializable transaction, and the patron UI submits authenticated requests and reports conflicts.
 
 ### Frontend (`client/`)
 * **Patron Catalog:** Responsive book catalog built with React 19, React Router, Axios, and Tailwind CSS v4.
@@ -21,6 +26,15 @@ A full-stack Library Management System featuring a **NestJS + Prisma + PostgreSQ
 * **Reading List:** Save books to a reducer-backed list persisted in browser localStorage.
 * **Authentication & Space Booking:** Register and log in through the API; authenticated users can fill out the protected space booking request form.
 
+## Individual Submission Status
+
+This is an individual project; team roles, teammate reviews, and multiple contributors do not apply.
+
+* **Live application:** Not deployed yet. Add the public client and API URLs here after deployment.
+* **Screenshots:** Add current application screenshots under `docs/screenshots/` before submission.
+* **Deployment notes:** See [`DEPLOYMENT.md`](DEPLOYMENT.md).
+* **Individual contribution log:** See [`CONTRIBUTIONS.md`](CONTRIBUTIONS.md) and confirm the personal contribution summary before submitting.
+
 ---
 
 ## Tech Stack
@@ -28,7 +42,7 @@ A full-stack Library Management System featuring a **NestJS + Prisma + PostgreSQ
 | Layer | Technologies |
 | :--- | :--- |
 | **Backend** | NestJS 12, TypeScript, Prisma 6, PostgreSQL, Passport JWT, `bcrypt`, `class-validator`, `@nestjs/throttler`, Vitest, Oxlint, Prettier |
-| **Frontend** | React 19, Vite 8, React Router 7, Tailwind CSS 4, Axios, Oxlint |
+| **Frontend** | React 19, Vite 8, React Router 7, Tailwind CSS 4, Axios, Vitest, Testing Library, Oxlint |
 | **API Docs** | Postman Collection v2.1 (`docs/postman_collection.json`) |
 
 ---
@@ -44,7 +58,9 @@ library-management-system/
 │   │   └── seed.ts             # Database seed script
 │   ├── src/
 │   │   ├── auth/               # JWT strategy, guards, roles, register/login
+│   │   ├── bookings/           # Space reservations and conflict checks
 │   │   ├── books/              # Books CRUD, search, filtering, pagination
+│   │   ├── borrow-requests/    # Borrowing, returns, and fine calculation
 │   │   ├── genres/             # Genres CRUD
 │   │   ├── prisma/             # PrismaService & module
 │   │   └── users/              # Authenticated user profile
@@ -87,14 +103,17 @@ Create `api/.env` based on `api/.env.example`:
 cp .env.example .env
 ```
 
-Update `api/.env` with your PostgreSQL and JWT settings:
+Update `api/.env` with your PostgreSQL, JWT, and frontend origin settings:
 
 ```env
 DATABASE_URL="postgresql://USER:PASSWORD@HOST:5432/DATABASE?sslmode=require"
 DIRECT_URL="postgresql://USER:PASSWORD@HOST:5432/DATABASE?sslmode=require"
-JWT_SECRET="replace-with-a-strong-secret"
+JWT_SECRET="replace-with-a-random-secret-at-least-32-characters-long"
+CLIENT_URL="http://localhost:5173"
 PORT=3000
 ```
+
+The API refuses to start without a `JWT_SECRET` of at least 32 characters. In production, set `CLIENT_URL` to the deployed frontend origin. Multiple comma-separated origins are supported.
 
 Run database migrations, generate the Prisma client, and seed sample data:
 
@@ -201,6 +220,7 @@ You can import [`docs/postman_collection.json`](docs/postman_collection.json) in
 * `npm run build` — Build production bundle to `dist/`
 * `npm run preview` — Preview production build locally
 * `npm run lint` — Lint with Oxlint
+* `npm test` — Run frontend booking-form tests
 
 ---
 
