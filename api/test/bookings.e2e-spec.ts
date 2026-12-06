@@ -16,6 +16,11 @@ describe('Core API authorization (e2e)', () => {
     },
   };
   const prisma = {
+    book: { findUnique: vi.fn() },
+    review: {
+      findUnique: vi.fn(),
+      create: vi.fn(),
+    },
     user: {
       findUnique: vi.fn(),
       create: vi.fn(),
@@ -49,6 +54,23 @@ describe('Core API authorization (e2e)', () => {
       name: 'New Patron',
       role: 'PATRON',
       createdAt: new Date('2030-01-01T00:00:00.000Z'),
+    });
+    prisma.book.findUnique.mockResolvedValue({
+      id: 3,
+      title: 'Test Book',
+      author: 'Test Author',
+      genre: { id: 1, name: 'Fiction' },
+      reviews: [],
+    });
+    prisma.review.findUnique.mockResolvedValue(null);
+    prisma.review.create.mockResolvedValue({
+      id: 12,
+      bookId: 3,
+      userId: 7,
+      rating: 4,
+      comment: 'Good read',
+      createdAt: new Date('2030-01-02T00:00:00.000Z'),
+      user: { id: 7, name: 'Patron', role: 'PATRON' },
     });
     prisma.space.findUnique.mockResolvedValue(space);
     prisma.booking.findMany.mockResolvedValue([]);
@@ -163,5 +185,89 @@ describe('Core API authorization (e2e)', () => {
       .set('Authorization', `Bearer ${token}`)
       .expect(200)
       .expect([]);
+  });
+
+  it('requires authentication before a patron can review a book', async () => {
+    await request(app.getHttpServer())
+      .post('/books/3/reviews')
+      .send({ rating: 5 })
+      .expect(401);
+
+    expect(prisma.review.create).not.toHaveBeenCalled();
+  });
+
+  it('creates a review for the authenticated patron', async () => {
+    const token = await getAccessToken(7);
+
+    const response = await request(app.getHttpServer())
+      .post('/books/3/reviews')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ rating: 4, comment: 'Good read' })
+      .expect(201);
+
+    expect(response.body).toMatchObject({
+      id: 12,
+      bookId: 3,
+      userId: 7,
+      rating: 4,
+      comment: 'Good read',
+      user: { name: 'Patron' },
+    });
+    expect(prisma.review.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: { bookId: 3, userId: 7, rating: 4, comment: 'Good read' },
+      }),
+    );
+  });
+
+  it('rejects out-of-range ratings', async () => {
+    const token = await getAccessToken(7);
+
+    await request(app.getHttpServer())
+      .post('/books/3/reviews')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ rating: 6 })
+      .expect(400);
+
+    expect(prisma.review.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects a second review for the same book by the same patron', async () => {
+    prisma.review.findUnique.mockResolvedValueOnce({ id: 12 });
+    const token = await getAccessToken(7);
+
+    await request(app.getHttpServer())
+      .post('/books/3/reviews')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ rating: 5 })
+      .expect(409);
+
+    expect(prisma.review.create).not.toHaveBeenCalled();
+  });
+
+  it('returns the authenticated patron review or null', async () => {
+    const token = await getAccessToken(7);
+
+    await request(app.getHttpServer())
+      .get('/books/3/reviews/mine')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(200)
+      .expect({ review: null });
+
+    expect(prisma.review.findUnique).toHaveBeenCalledWith({
+      where: { bookId_userId: { bookId: 3, userId: 7 } },
+    });
+  });
+
+  it('does not allow librarians to use patron review endpoints', async () => {
+    const token = await getAccessToken(8);
+
+    await request(app.getHttpServer())
+      .post('/books/3/reviews')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ rating: 5 })
+      .expect(403);
+
+    expect(prisma.review.create).not.toHaveBeenCalled();
   });
 });

@@ -1,12 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import axios from 'axios';
+import BookReviewForm from '../components/BookReviewForm.jsx';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
 function BookDetail() {
   const { id } = useParams();
   const [retryTick, setRetryTick] = useState(0);
+  const refreshBook = useCallback(() => setRetryTick((tick) => tick + 1), []);
   const requestKey = `${id}|${retryTick}`;
   const [state, setState] = useState({
     resolvedKey: null,
@@ -214,6 +216,11 @@ function BookDetail() {
             ))}
           </ul>
         )}
+        <BookReviewForm
+          bookId={id}
+          refreshKey={retryTick}
+          onReviewSubmitted={refreshBook}
+        />
       </section>
     </div>
   );

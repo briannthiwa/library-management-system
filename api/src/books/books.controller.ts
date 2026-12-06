@@ -8,14 +8,21 @@ import {
   Patch,
   Post,
   Query,
+  Req,
   UseGuards,
 } from '@nestjs/common';
+import type { Request } from 'express';
 import { BooksService } from './books.service.js';
 import { CreateBookDto } from './dto/create-book.dto.js';
+import { CreateReviewDto } from './dto/create-review.dto.js';
 import { UpdateBookDto } from './dto/update-book.dto.js';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 import { RolesGuard } from '../auth/roles.guard.js';
 import { Roles } from '../auth/roles.decorator.js';
+
+interface AuthenticatedRequest extends Request {
+  user: { id: number };
+}
 
 @Controller('books')
 export class BooksController {
@@ -41,6 +48,27 @@ export class BooksController {
   @Get(':id')
   findOne(@Param('id', ParseIntPipe) id: number) {
     return this.booksService.findOne(id);
+  }
+
+  @Get(':id/reviews/mine')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('PATRON')
+  async findMyReview(
+    @Param('id', ParseIntPipe) id: number,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return { review: await this.booksService.findMyReview(id, req.user.id) };
+  }
+
+  @Post(':id/reviews')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('PATRON')
+  createReview(
+    @Param('id', ParseIntPipe) id: number,
+    @Req() req: AuthenticatedRequest,
+    @Body() dto: CreateReviewDto,
+  ) {
+    return this.booksService.createReview(id, req.user.id, dto);
   }
 
   @Patch(':id')

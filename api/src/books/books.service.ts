@@ -1,7 +1,12 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateBookDto } from './dto/create-book.dto.js';
+import { CreateReviewDto } from './dto/create-review.dto.js';
 import { UpdateBookDto } from './dto/update-book.dto.js';
 
 export interface FindBooksQuery {
@@ -111,6 +116,54 @@ export class BooksService {
     }
 
     return book;
+  }
+
+  async findMyReview(bookId: number, userId: number) {
+    await this.ensureBookExists(bookId);
+
+    return this.prisma.review.findUnique({
+      where: { bookId_userId: { bookId, userId } },
+    });
+  }
+
+  async createReview(bookId: number, userId: number, dto: CreateReviewDto) {
+    await this.ensureBookExists(bookId);
+
+    const existingReview = await this.prisma.review.findUnique({
+      where: { bookId_userId: { bookId, userId } },
+    });
+    if (existingReview) {
+      throw new ConflictException('You have already reviewed this book.');
+    }
+
+    try {
+      return await this.prisma.review.create({
+        data: {
+          bookId,
+          userId,
+          rating: dto.rating,
+          comment: dto.comment?.trim() || null,
+        },
+        include: {
+          user: { select: { id: true, name: true, role: true } },
+        },
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        throw new ConflictException('You have already reviewed this book.');
+      }
+      throw error;
+    }
+  }
+
+  private async ensureBookExists(id: number) {
+    const book = await this.prisma.book.findUnique({
+      where: { id },
+      select: { id: true },
+    });
+    if (!book) {
+      throw new NotFoundException(`Book with ID ${id} not found`);
+    }
   }
 
   async update(id: number, dto: UpdateBookDto) {

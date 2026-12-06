@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "c8a4192b-8ff9-4e78-958b-e85d95cf129a",
     "name": "PLP Fullstack Library API",
-    "description": "Postman Collection covering Auth, Users, Genres, and Books endpoints for the Library API system.",
+    "description": "Postman Collection covering Auth, Users, Genres, Books, and patron book review endpoints for the Library API system.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -266,6 +266,39 @@
               "raw": "{{baseUrl}}/books/1",
               "host": ["{{baseUrl}}"],
               "path": ["books", "1"]
+            }
+          }
+        },
+        {
+          "name": "Get My Review (Patron)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/books/1/reviews/mine",
+              "host": ["{{baseUrl}}"],
+              "path": ["books", "1", "reviews", "mine"]
+            }
+          }
+        },
+        {
+          "name": "Create Book Review (Patron)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rating\": 5,\n  \"comment\": \"A great read.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/books/1/reviews",
+              "host": ["{{baseUrl}}"],
+              "path": ["books", "1", "reviews"]
             }
           }
         },

@@ -18,11 +18,12 @@ This individual capstone supports **UN Sustainable Development Goal 4: Quality E
 * **Database & Seeding:** PostgreSQL schema managed via Prisma ORM (`User`, `Genre`, `Book`, `Review`), including migrations and a seed script with demo accounts and sample catalog data.
 * **Validation & Rate Limiting:** Global `ValidationPipe` (`whitelist: true`, `transform: true`) and `@nestjs/throttler` protection (20 requests/minute globally; 5 requests/minute on `POST /auth/login`).
 * **Advanced Feature — Conflict-Safe Space Reservations:** The API checks for overlapping bookings inside a serializable transaction, and the patron UI submits authenticated requests and reports conflicts.
+* **Patron Reviews:** Authenticated patrons can rate books from 1–5 and optionally add a comment; each patron can review a book once.
 
 ### Frontend (`client/`)
 * **Patron Catalog:** Responsive book catalog built with React 19, React Router, Axios, and Tailwind CSS v4.
 * **Live Search, Filter & Sort:** Search by title or author, filter by genre pills, and sort results by recently added, title (A–Z / Z–A), or author (A–Z / Z–A).
-* **Book Details:** Dedicated book detail view (`/books/:id`) showing ISBN, publication year, genre, live copy availability, and patron reviews.
+* **Book Details & Reviews:** Dedicated book detail view (`/books/:id`) showing ISBN, publication year, genre, live copy availability, average rating, and patron reviews, with a sign-in gated review form.
 * **Reading List:** Save books to a reducer-backed list persisted in browser localStorage.
 * **Authentication & Space Booking:** Register and log in through the API; authenticated users can fill out the protected space booking request form.
 
@@ -196,6 +197,8 @@ Base URL: `http://localhost:3000`
 | :--- | :--- | :--- | :--- |
 | `GET` | `/books` | Public | List books (`?genreId=&search=&page=1&limit=10`) |
 | `GET` | `/books/:id` | Public | Get book details including genre and reviews |
+| `GET` | `/books/:id/reviews/mine` | `PATRON` | Get the authenticated patron's review (`{ "review": null }` when not reviewed) |
+| `POST` | `/books/:id/reviews` | `PATRON` | Add one review with `{ "rating": 1-5, "comment": "optional, max 1000 characters" }` |
 | `POST` | `/books` | `LIBRARIAN` | Add a new book |
 | `PATCH` | `/books/:id` | `LIBRARIAN` | Update book metadata or copies |
 | `DELETE` | `/books/:id` | `LIBRARIAN` | Remove a book |
